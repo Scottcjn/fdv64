@@ -1,0 +1,13 @@
+build/
+*.o
+*.elf
+*.elf.*
+*.dfs
+*.z64
+# The example's encoded clip IS committed: a stranger cloning this repo has to
+# be able to `make` the example without first sourcing a video. It is the Elyan
+# Labs logo animation, Scott's own and freely shareable. `make assets` re-encodes
+# it (or anything else) from SRC_VIDEO.
+example/assets/*.fdv.json
+*.pyc
+__pycache__/
