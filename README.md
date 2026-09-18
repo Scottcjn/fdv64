@@ -155,6 +155,12 @@ ROM print `FDVCRC frame=<n> fnv=<hex>` from `fdv_frame_crc()` and
 `FDVSYNC frames=<n> fps=<n> samples=<n> hz=<n>`, and `check_fdv.py` grades both
 the pixels and the sync.
 
+When `--receipts` is supplied, at least one `FDVCRC` record is required;
+an empty log or a sync-only log is not proof of correct decoding. Every logged
+frame checksum is graded, even when `--frames` narrows the displayed/PNG frames.
+`FDVSYNC` remains optional. Host-only decoding without `--receipts` is unchanged.
+Run the host checker regression tests with `python3 -m unittest discover -s tests -v`.
+
 ## Files
 
 ```

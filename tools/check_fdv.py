@@ -43,7 +43,7 @@ def load(path):
                 off=off, base=532 + 4 * (n + 1))
 
 
-def decode_all(v, want, png=None):
+def decode_all(v, want, png=None, png_frames=None):
     """Replay the whole clip, hashing the frames asked for."""
     w, h, T, TX = v["w"], v["h"], v["t"], v["tx"]
     idx = bytearray(w * h)
@@ -63,7 +63,7 @@ def decode_all(v, want, png=None):
             for byte in idx:
                 hsh = ((hsh ^ byte) * 16777619) & 0xFFFFFFFF
             out[i] = hsh
-            if png:
+            if png and (png_frames is None or i in png_frames):
                 write_png(png.replace("%d", str(i)), v, idx)
     return out
 
@@ -100,6 +100,8 @@ def main():
         txt = open(a.receipts, errors="replace").read()
         for m in re.finditer(r"FDVCRC\s+frame=(\d+)\s+fnv=([0-9a-fA-F]{8})", txt):
             rom[int(m.group(1))] = int(m.group(2), 16)
+        if not rom:
+            ap.error(f"{a.receipts}: no FDVCRC frame checksums found; cannot grade a ROM run")
         m = re.search(r"FDVSYNC\s+frames=(\d+)\s+fps=(\d+)\s+samples=(\d+)\s+hz=(\d+)", txt)
         if m:
             sync = tuple(int(g) for g in m.groups())
@@ -111,7 +113,13 @@ def main():
     else:
         want = sorted({0, v["n"] // 2, v["n"] - 1})
 
-    host = decode_all(v, set(want), a.png or None)
+    # --frames selects the displayed/exported frames, not which logged ROM
+    # checksums count. Every receipt must be compared before the run can pass.
+    required = set(want) | set(rom)
+    invalid = sorted(i for i in required if not 0 <= i < v["n"])
+    if invalid:
+        ap.error(f"frame indices out of range 0..{v['n'] - 1}: {invalid}")
+    host = decode_all(v, required, a.png or None, png_frames=set(want))
     for i in want:
         print(f"HOST frame={i} fnv={host[i]:08x}")
 
@@ -122,6 +130,7 @@ def main():
         for f in sorted(rom):
             hh = host.get(f)
             if hh is None:
+                bad += 1
                 print(f"  frame {f}: ROM={rom[f]:08x}  HOST=(not decoded)"); continue
             if hh == rom[f]:
                 ok += 1;  print(f"  frame {f}: MATCH    {hh:08x}")
